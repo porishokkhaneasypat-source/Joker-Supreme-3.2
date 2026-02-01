@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Joker Card Game - Pro Smart AI (Supreme Edition 3.5)</title>
+    <style>
+        :root {
+            --table-green: #0a4d29;
+            --gold: #ffcc00;
+            --card-red: #d40000;
+            --card-black: #1a1a1a;
+            --glass: rgba(255, 255, 255, 0.1);
+            --joker-purple: #6a0dad;
+            --trump-red: #ff0000;
+            --neon-blue: #00f2ff;
+            --shadow-color: rgba(0, 0, 0, 0.6);
+            --transition-speed: 0.4s;
+        }
+
+        body {
+            margin: 0; background: #000; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden; color: white; user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            height: 100vh; width: 100vw;
+        }
+
+        /* --- Creator Highlight --- */
+        .creator-highlight {
+            color: var(--gold);
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px var(--gold), 0 0 20px #ffaa00;
+            animation: pulse-gold 2s infinite;
+        }
+
+        @keyframes pulse-gold {
+            0% { opacity: 0.8; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+            100% { opacity: 0.8; transform: scale(1); }
+        }
+
+        /* --- Animations & Effects --- */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shake-effect { animation: shake 0.5s; animation-iteration-count: 2; }
+
+        @keyframes shuffleAnim {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            25% { transform: translate(-45%, -55%) rotate(5deg); }
+            50% { transform: translate(-55%, -45%) rotate(-5deg); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        .shuffling { animation: shuffleAnim 0.3s infinite; }
+
+        @keyframes trumpPop {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+        .trump-announcement {
+            position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 28px; font-weight: bold; color: var(--gold); text-shadow: 0 0 25px #000;
+            z-index: 500; pointer-events: none; animation: trumpPop 2.5s forwards;
+            text-align: center; background: rgba(0,0,0,0.85); padding: 15px 30px; border-radius: 15px;
+            border: 2px solid var(--gold);
+        }
+
+        #trump-visual-alert {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 80px; font-weight: 900; color: #ffcc00; z-index: 9999;
+            text-shadow: 0 0 30px red, 0 0 10px black; display: none;
+            pointer-events: none; animation: trumpZoom 0.6s ease-out;
+        }
+
+        .trump-maker-active {
+            border-color: var(--trump-red) !important;
+            box-shadow: 0 0 25px var(--trump-red), inset 0 0 15px var(--trump-red) !important;
+            transform: scale(1.1);
+        }
+
+        @keyframes trumpZoom {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            70% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        @keyframes jokerExplode {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; box-shadow: 0 0 0px 0px var(--joker-purple); }
+            30% { transform: translate(-50%, -50%) scale(2.5); opacity: 0.9; box-shadow: 0 0 100px 40px #ff00ff; }
+            60% { transform: translate(-50%, -50%) scale(5); opacity: 0.5; box-shadow: 0 0 150px 60px #fff; }
+            100% { transform: translate(-50%, -50%) scale(8); opacity: 0; }
+        }
+        .joker-explosion {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 80px; height: 80px; background: white; border-radius: 50%;
+            z-index: 1000; pointer-events: none; animation: jokerExplode 1.2s ease-out forwards;
+        }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #111; padding: 5px 20px; border-bottom: 2px solid var(--gold);
+            height: 50px; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .pit-counter { font-size: 13px; color: #aaa; font-weight: bold; }
+
+        .table-area {
+            position: relative; width: 100vw; height: calc(100vh - 50px);
+            background: radial-gradient(circle, var(--table-green) 0%, #051a0f 80%, #000 100%);
+        }
+
+        .player { position: absolute; text-align: center; width: 85px; z-index: 5; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); cursor: pointer; }
+        .player .avatar { 
+            font-size: 32px; background: #222; border-radius: 50%; width: 55px; height: 55px; 
+            line-height: 55px; margin: 0 auto; border: 3px solid #555; overflow: hidden;
+            background-size: cover; background-position: center; transition: 0.4s;
+        }
+        .active-turn .avatar { border-color: var(--gold); box-shadow: 0 0 25px var(--gold); transform: scale(1.1); }
+        .dealer-badge { position: absolute; top: -10px; right: -10px; background: var(--gold); color: black; font-size: 10px; padding: 2px 5px; border-radius: 5px; font-weight: bold; border: 1px solid black; }
+
+        #p0 { bottom: 175px; left: 50%; transform: translateX(-50%); } 
+        #p1 { left: 20px; bottom: 35%; }
+        #p2 { left: 20px; top: 18%; }
+        #p3 { top: 30px; left: 50%; transform: translateX(-50%); }
+        #p4 { right: 20px; top: 18%; }
+        #p5 { right: 20px; bottom: 35%; }
+
+        .card {
+            width: 60px; height: 85px; background: #fff; border-radius: 6px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            padding: 4px; box-sizing: border-box; cursor: pointer; color: black; border: 1px solid #ccc;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            will-change: transform, opacity; position: relative;
+        }
+        .card .suit-big { font-size: 30px; text-align: center; margin-top: -5px; }
+        .card .corner-val { font-size: 14px; font-weight: bold; }
+        .red { color: var(--card-red); }
+        .black { color: var(--card-black); }
+
+        .card.joker-card {
+            background: linear-gradient(135deg, #fff 0%, #e0e0e0 100%);
+            border: 2px solid var(--joker-purple);
+            box-shadow: 0 0 12px var(--joker-purple);
+        }
+        .joker-img { font-size: 28px; text-align: center; }
+
+        .card.glow { 
+            box-shadow: 0 0 18px 6px var(--gold); 
+            transform: translateY(-12px) scale(1.05); 
+            z-index: 120; 
+            border-color: var(--gold);
+        }
+        .card.dim { opacity: 0.3; filter: grayscale(1) blur(0.4px); pointer-events: none; transform: scale(0.9); }
+
+        #my-hand {
+            position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 6px; z-index: 100; justify-content: center; width: 98%;
+            padding: 10px 0;
+        }
+
+        #table-center {
+            position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
+            width: 400px; height: 300px; display: flex; justify-content: center; align-items: center;
+        }
+
+        .overlay {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.95); padding: 30px; border-radius: 20px;
+            border: 3px solid var(--gold); text-align: center; z-index: 1000; width: 320px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9);
+        }
+
+        /* --- Bid Modal Small Size (Fixed) --- */
+        #setup-modal {
+            position: fixed; top: 35% !important; transform: translate(-50%, -50%);
+            padding: 15px; width: 280px; height: auto;
+            background: rgba(10, 20, 10, 0.98); border-radius: 15px;
+            box-shadow: 0 0 30px var(--gold);
+        }
+        #setup-modal h3 { font-size: 18px; margin-bottom: 10px; }
+        
+        #settings-panel {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #1a1a1a; width: 340px; border: 2px solid var(--gold);
+            border-radius: 15px; z-index: 3000; display: none; padding: 25px;
+        }
+        .setting-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+        .setting-row input { background: #333; border: 1px solid var(--gold); color: white; padding: 8px; border-radius: 6px; width: 130px; }
+        
+        .btn { padding: 12px 18px; margin: 6px; border-radius: 8px; cursor: pointer; font-weight: bold; background: var(--gold); border: none; font-size: 15px; color: black; display: inline-block; width: 90%; transition: 0.2s; }
+        .btn:active { transform: scale(0.95); }
+        .btn:hover { filter: brightness(1.2); }
+        .btn-menu { width: auto; padding: 6px 15px; margin: 0; background: #333; color: white; border: 1px solid var(--gold); border-radius: 6px; font-size: 12px; }
+
+        #last-hand-panel {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 240px;
+            background: rgba(0,0,0,0.98); border-top: 4px solid var(--gold);
+            z-index: 2000; display: none; text-align: center;
+        }
+        
+        #last-hand-trigger {
+            position: fixed; bottom: 125px; right: 15px; z-index: 150;
+            background: rgba(0,0,0,0.8); color: var(--gold); padding: 8px 12px;
+            border: 1.5px solid var(--gold); border-radius: 8px; font-size: 12px; cursor: pointer;
+        }
+
+        .winner-tag {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: var(--gold); color: black; padding: 8px 25px; border-radius: 30px;
+            font-weight: 900; z-index: 200; pointer-events: none; border: 2px solid black;
+            box-shadow: 0 0 20px rgba(0,0,0,0.7); font-size: 18px;
+        }
+
+        .current-bid-badge {
+            background: #111; border: 1px solid var(--gold); color: var(--gold);
+            padding: 4px 12px; border-radius: 12px; font-size: 15px; margin-bottom: 8px;
+            display: inline-block;
+        }
+
+        /* Storage Permission Modal */
+        #storage-permission-modal {
+            background: #111;
+            border: 2px solid var(--gold);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            border-radius: 15px;
+            width: 85%;
+            max-width: 400px;
+        }
+
+        .save-indicator {
+            position: fixed; top: 10px; right: 10px; font-size: 10px; color: #00ff00;
+            opacity: 0; transition: opacity 0.5s; pointer-events: none; z-index: 5000;
+        }
+        
+        /* Debug Console for Developer */
+        #debug-log {
+            position: fixed; top: 60px; left: 10px; font-size: 10px; 
+            color: #0f0; background: rgba(0,0,0,0.7); pointer-events: none;
+            max-height: 200px; overflow: hidden; z-index: 9999; display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="save-status" class="save-indicator">SYNCED TO STORAGE</div>
+<div id="trump-visual-alert">TRUMP!</div>
+<div id="debug-log"></div>
+
+<div id="storage-permission-modal" class="overlay" style="display: none;">
+    <h3 style="color: var(--gold);">STORAGE PERMISSION</h3>
+    <p>গেমের প্রগ্রেস এবং সেটিংস আপনার ফোনে সেভ করার জন্য লোকাল স্টোরেজ ব্যবহারের অনুমতি দিন।</p>
+    <button class="btn" onclick="StorageManager.requestPermission(true)">অনুমতি দিন</button>
+    <button class="btn" style="background:#444; color:white;" onclick="StorageManager.requestPermission(false)">পরে হবে</button>
+</div>
+
+<div id="main-menu" class="overlay">
+    <h1 style="color: var(--gold); margin: 0; font-size: 32px; letter-spacing: 2px;">JOKER SUPREME 3.5</h1>
+    <p class="creator-highlight">Created by Akash Sheikh</p>
+    <button class="btn" onclick="GameController.startNewGame()">New Game</button>
+    <button id="resume-btn" class="btn" style="display: none; background: #2e7d32; color: white;" onclick="GameController.resumeGame()">Resume Match</button>
+    <button class="btn" style="background: #333; color: #fff;" onclick="UIManager.openSettings()">Profile & Settings</button>
+</div>
+
+<div id="settings-panel">
+    <h3 style="color: var(--gold); margin-top: 0; text-align: center; border-bottom: 2px solid #444; padding-bottom: 10px;">User Settings</h3>
+    <div class="setting-row">
+        <span>Game Sound:</span>
+        <input type="checkbox" id="sound-toggle" checked onchange="GameController.toggleSoundPref(this.checked)" style="width: 25px; height: 25px;">
+    </div>
+    <div id="player-settings-list"></div>
+    <div style="margin-top: 15px; padding: 12px; background: #000; border-radius: 10px; border: 1px solid #333;">
+        <div class="setting-row"><span>Total Matches:</span> <span id="stat-total" style="color:var(--gold)">0</span></div>
+        <div class="setting-row"><span>Win Rate:</span> <span id="stat-winrate" style="color:var(--gold)">0%</span></div>
+    </div>
+    <button class="btn" style="width: 100%; margin: 20px 0 0; background: #d40000; color: white;" onclick="UIManager.closeSettings()">Save & Close</button>
+</div>
+
+<div id="pause-menu" class="overlay" style="display: none;">
+    <h2 style="color: var(--gold); margin-top: 0;">MATCH PAUSED</h2>
+    <button class="btn" onclick="GameController.togglePause(false)">Resume Play</button>
+    <button class="btn" style="background: #444; color: white;" onclick="UIManager.openSettings()">Settings</button>
+    <button class="btn" style="background: #222; color: #aaa;" onclick="location.reload()">Exit to Menu</button>
+</div>
+
+<div id="game-ui" style="display: none;">
+    <div id="shuffle-overlay" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2000; font-size: 22px; font-weight: bold; color: var(--gold); display: none; text-align: center;">
+        <div class="card shuffling" style="margin: 0 auto 20px; background: #222; border: 3px solid var(--gold);"></div>
+        PREPARING SUPREME DECK...
+    </div>
+
+    <div class="header">
+        <div style="color: var(--gold); font-size: 13px;"><span id="team1-name">TEAM 1</span>: <span id="score1" style="font-size:18px">0</span> <span id="pit0" class="pit-counter">(P: 0)</span></div>
+        <button class="btn-menu" onclick="GameController.togglePause(true)">MENU</button>
+        <div style="color: #ff4444; font-size: 13px;"><span id="team2-name">TEAM 2</span>: <span id="score2" style="font-size:18px">0</span> <span id="pit1" class="pit-counter">(P: 0)</span></div>
+    </div>
+
+    <div class="table-area" id="board">
+        <div id="game-status" style="position: absolute; width: 100%; text-align: center; top: 10px; font-size: 14px; z-index: 10; color: #ddd; background: rgba(0,0,0,0.5); padding: 5px 0; border-bottom: 1px solid var(--gold);">Shuffling...</div>
+        
+        <div id="p0" class="player" onclick="UIManager.changeAvatar(0)"><div class="avatar" id="av0">👤</div><div class="p-name" id="n0">Player 1</div></div>
+        <div id="p1" class="player" onclick="UIManager.changeAvatar(1)"><div class="avatar" id="av1">🤖</div><div class="p-name" id="n1">Enemy 1</div></div>
+        <div id="p2" class="player" onclick="UIManager.changeAvatar(2)"><div class="avatar" id="av2">🤖</div><div class="p-name" id="n2">Partner</div></div>
+        <div id="p3" class="player" onclick="UIManager.changeAvatar(3)"><div class="avatar" id="av3">🤖</div><div class="p-name" id="n3">Enemy 2</div></div>
+        <div id="p4" class="player" onclick="UIManager.changeAvatar(4)"><div class="avatar" id="av4">🤖</div><div class="p-name" id="n4">Ally</div></div>
+        <div id="p5" class="player" onclick="UIManager.changeAvatar(5)"><div class="avatar" id="av5">🤖</div><div class="p-name" id="n5">Enemy 3</div></div>
+        
+        <div id="table-center"></div>
+    </div>
+
+    <input type="file" id="avatar-input" style="display: none;" accept="image/*">
+    <div id="last-hand-trigger" style="display:none" onclick="UIManager.openLastHand()">LAST HAND</div>
+    <div id="my-hand"></div>
+
+    <div id="last-hand-panel">
+        <div style="display: flex; justify-content: space-around; align-items: center; padding: 15px;">
+            <button class="btn-menu" onclick="UIManager.navLastHand(-1)">◀</button>
+            <div>
+                <div id="lh-title" style="font-weight: bold; color: var(--gold); font-size: 16px;">Last Pit</div>
+                <div id="lh-meta" style="font-size: 12px; color: #fff;">Winner: -</div>
+            </div>
+            <button class="btn-menu" onclick="UIManager.navLastHand(1)">▶</button>
+            <button class="btn-menu" style="background:#d40000" onclick="UIManager.closeLastHand()">X</button>
+        </div>
+        <div id="lh-cards-container" style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;"></div>
+    </div>
+
+    <div id="setup-modal" class="overlay" style="display: none;">
+        <div id="current-bid-display" class="current-bid-badge">Bid: 0</div>
+        <h3 id="modal-title" style="margin-top:0; color: var(--gold);">কল দিন (৫-৮)</h3>
+        <div id="options-area"></div>
+    </div>
+</div>
+
+<script>
+    /**
+     * ========================================================================================
+     * JOKER SUPREME - CORE GAME ENGINE (VERSION 3.5 SUPREME - ENHANCED AI & PERSISTENT STORAGE)
+     * Developed by: Akash Sheikh
+     * Updated Feature: Local Folder Persistency, Resume Sync, High Card Luck, Joker Trump.
+     * Logic: Team Trump Validation, No 4-Ace Rule, Advanced AI Bidding Strategy.
+     * ========================================================================================
+     */
+
+    // --- Expanded State Management ---
+    let gameState = {
+        hands: [[],[],[],[],[],[]],
+        currentTurn: 0,
+        currentDealer: 5,
+        tableCards: [],
+        trumpSuit: '',
+        trumpMaker: -1,
+        firstSuit: '',
+        totalScores: [0, 0],
+        roundPits: [0, 0],
+        currentBid: 0,
+        bidderTeam: 0,
+        highestBidder: -1,
+        biddingIndex: 0,
+        biddingOrder: [],
+        isPaused: false,
+        isProcessingTurn: false,
+        pitHistory: [],
+        playerNames: ["Akash Sheikh", "Enemy 1", "Partner", "Enemy 2", "Ally", "Enemy 3"],
+        playerAvatars: ["", "", "", "", "", ""],
+        stats: { total: 0, wins: 0 },
+        soundEnabled: true,
+        isJokerPlayedThisRound: false,
+        lastInteractionTime: Date.now(),
+        gameSessionID: Date.now(),
+        storagePermissionGranted: false,
+        roundCounter: 0, 
+        gameStage: 'MENU',
+        logs: [],
+        aiDifficulty: 'SUPREME',
+        bidHistory: []
+    };
+
+    // --- Enhanced Technical Constants ---
+    const powerMap = {'2':2, '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14, 'Joker': 1000}; 
+    const suitOrder = {'♠':1, '♥':2, '♣':3, '♦':4, 'Joker':5};
+    const playPositions = { 
+        0: { x: 0, y: 100 }, 1: { x: -120, y: 50 }, 2: { x: -120, y: -50 }, 
+        3: { x: 0, y: -100 }, 4: { x: 120, y: -50 }, 5: { x: 120, y: 50 } 
+    };
+
+    // --- Robust Event Logger ---
+    function logGameEvent(msg) {
+        console.log(`[SUPREME LOG]: ${msg}`);
+        gameState.logs.push(`${new Date().toLocaleTimeString()}: ${msg}`);
+        if(gameState.logs.length > 50) gameState.logs.shift();
+        const loggerEl = document.getElementById('debug-log');
+        if(loggerEl) loggerEl.innerText = gameState.logs.join('\n');
+    }
+
+    // --- Local Folder Storage Manager ---
+    const StorageManager = {
+        DB_NAME: "JokerSupremeData",
+        FOLDER_NAME: "JokerSupreme_v3",
+        
+        async init() {
+            logGameEvent("Initializing Supreme Storage...");
+            const permission = localStorage.getItem('joker_storage_perm');
+            if (permission === 'granted') {
+                gameState.storagePermissionGranted = true;
+                this.loadFromStorage();
+            } else if (permission === null) {
+                document.getElementById('storage-permission-modal').style.display = 'block';
+            }
+        },
+
+        requestPermission(granted) {
+            document.getElementById('storage-permission-modal').style.display = 'none';
+            if (granted) {
+                gameState.storagePermissionGranted = true;
+                localStorage.setItem('joker_storage_perm', 'granted');
+                this.saveToStorage();
+                logGameEvent("Permission Granted.");
+            } else {
+                localStorage.setItem('joker_storage_perm', 'denied');
+                logGameEvent("Permission Denied.");
+            }
+        },
+
+        saveToStorage() {
+            if (!gameState.storagePermissionGranted) {
+                localStorage.setItem('joker_backup_save', JSON.stringify(gameState));
+                return;
+            }
+            try {
+                const dataStr = JSON.stringify(gameState);
+                localStorage.setItem(`${this.FOLDER_NAME}/game_state.dat`, dataStr);
+                const indicator = document.getElementById('save-status');
+                indicator.style.opacity = '1';
+                setTimeout(() => indicator.style.opacity = '0', 1000);
+            } catch (e) {
+                console.error("Critical Storage Error", e);
+            }
+        },
+
+        loadFromStorage() {
+            try {
+                const saved = localStorage.getItem(`${this.FOLDER_NAME}/game_state.dat`) || localStorage.getItem('joker_backup_save');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    Object.assign(gameState, parsed);
+                    if (gameState.gameStage !== 'MENU') {
+                        document.getElementById('resume-btn').style.display = 'inline-block';
+                    }
+                    UIManager.updateUIFromState();
+                    logGameEvent("Match state successfully recovered.");
+                }
+            } catch(err) {
+                logGameEvent("State recovery failed. Corrupted data.");
+            }
+        }
+    };
+
+    // --- Pro Frequency Audio Engine ---
+    const AudioEngine = {
+        enabled: true,
+        ctx: null,
+        
+        init() {
+            try {
+                if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(err) { console.error("Audio Context Init Failed", err); }
+        },
+
+        playFreq(f, type, duration, volume = 0.1) {
+            if(!this.enabled || !this.ctx) return;
+            try {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(f, this.ctx.currentTime);
+                gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            } catch(e) { }
+        },
+
+        playShuffle() { this.playFreq(150, 'square', 0.6, 0.05); },
+        playCardPlay() { this.playFreq(900, 'sine', 0.15, 0.08); },
+        playWhistle() { this.playFreq(2600, 'triangle', 0.4, 0.08); },
+        
+        playTrumpShout() {
+            if(!this.enabled) return;
+            [300, 500, 700].forEach((f, i) => {
+                setTimeout(() => this.playFreq(f, 'sawtooth', 0.8, 0.05), i * 100);
+            });
+        },
+
+        playJokerSound() {
+            if(!this.enabled) return;
+            for(let i=0; i<8; i++) {
+                setTimeout(() => {
+                    this.playFreq(100 + (i*140), 'sawtooth', 0.5, 0.15);
+                }, i * 100);
+            }
+        },
+
+        playWinSound() { [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => this.playFreq(f, 'sine', 0.4, 0.08), i*100)); },
+        playLossSound() { this.playFreq(130, 'sawtooth', 0.8, 0.15); }
+    };
+
+    // --- Supreme Game Controller ---
+    const GameController = {
+        startNewGame() {
+            logGameEvent("Starting a new Supreme match.");
+            AudioEngine.init();
+            gameState.totalScores = [0, 0];
+            gameState.currentDealer = Math.floor(Math.random() * 6);
+            gameState.roundCounter = 0;
+            gameState.stats.total++;
+            gameState.gameStage = 'STARTING';
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('game-ui').style.display = 'block';
+            UIManager.updateUIFromState();
+            this.startRound();
+        },
+
+        startRound() {
+            if(gameState.totalScores[0] >= 32 || gameState.totalScores[1] >= 32) {
+                return this.gameOver();
+            }
+
+            gameState.currentDealer = (gameState.currentDealer + 1) % 6;
+            gameState.roundCounter++; 
+            gameState.pitHistory = [];
+            gameState.isJokerPlayedThisRound = false;
+            gameState.trumpMaker = -1;
+            gameState.isProcessingTurn = false;
+            gameState.gameStage = 'SHUFFLING';
+            gameState.bidHistory = [];
+            
+            UIManager.clearTrumpHighlight();
+            document.getElementById('last-hand-trigger').style.display = 'none';
+            UIManager.markDealer();
+            
+            document.getElementById('shuffle-overlay').style.display = 'block';
+            AudioEngine.playShuffle();
+            
+            setTimeout(() => {
+                document.getElementById('shuffle-overlay').style.display = 'none';
+                this.initCards();
+            }, 1800);
+        },
+
+        initCards() {
+            logGameEvent(`Dealing cards for Round ${gameState.roundCounter}`);
+            gameState.roundPits = [0, 0];
+            gameState.tableCards = [];
+            gameState.trumpSuit = '';
+            gameState.currentBid = 0;
+            gameState.highestBidder = -1;
+            gameState.gameStage = 'BIDDING';
+            UIManager.updatePitDisplay();
+            
+            const suits = ['♠', '♣', '♥', '♦'];
+            const vals = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
+            let deck = [];
+            
+            suits.forEach(s => vals.forEach(v => {
+                let isJoker = (s === '♠' && v === '3');
+                deck.push({
+                    s, 
+                    v: isJoker ? 'Joker' : v, 
+                    c: (s==='♥'||s==='♦' ? 'red' : 'black'), 
+                    power: isJoker ? 1000 : powerMap[v]
+                });
+            }));
+            
+            deck = deck.filter(c => c.v !== '2');
+
+            // --- Fisher-Yates Supreme Shuffle ---
+            for(let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+
+            // --- Strategic Distribution Logic ---
+            let isHumanLuckyRound = (gameState.roundCounter % 3 === 0) || (Math.random() < 0.25);
+            
+            if (isHumanLuckyRound) {
+                deck.sort((a,b) => b.power - a.power);
+                let luckyCards = deck.splice(0, 4);
+                for(let i = deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [deck[i], deck[j]] = [deck[j], deck[i]];
+                }
+                gameState.hands[0] = [...luckyCards, ...deck.splice(0, 4)];
+                for(let i=1; i<6; i++) gameState.hands[i] = deck.splice(0, 8);
+            } else {
+                for(let i=0; i<6; i++) gameState.hands[i] = deck.splice(0, 8);
+            }
+
+            // --- ANTI-ACE RULE (No 4 Aces) ---
+            for(let p=0; p<6; p++) {
+                let aceCount = gameState.hands[p].filter(c => c.v === 'A').length;
+                if(aceCount >= 4) {
+                    logGameEvent(`Rule Triggered: 4 Aces found for P${p}. Reshuffling...`);
+                    return this.initCards();
+                }
+            }
+
+            for(let i=0; i<6; i++) {
+                gameState.hands[i].sort((a,b) => b.power - a.power);
+            }
+
+            UIManager.renderHand();
+            
+            gameState.biddingOrder = [];
+            for(let i=1; i<=6; i++) {
+                gameState.biddingOrder.push((gameState.currentDealer + i) % 6);
+            }
+            gameState.biddingIndex = 0;
+            this.saveGame();
+            this.startBiddingCycle();
+        },
+
+        startBiddingCycle() {
+            if(gameState.biddingIndex < 6) {
+                let p = gameState.biddingOrder[gameState.biddingIndex];
+                gameState.currentTurn = p;
+                UIManager.updateTurnHighlight();
+                
+                if(p === 0) {
+                    let potential = AIModel.calculatePitPotential(0);
+                    UIManager.showBidModal(potential >= 4);
+                } else {
+                    let aiBid = AIModel.decideSupremeBid(p);
+                    setTimeout(() => {
+                        this.processBid(aiBid, p);
+                    }, 1200);
+                }
+            } else {
+                if(gameState.highestBidder === -1) { 
+                    UIManager.showAnnouncement("No Bids! Reshuffling..."); 
+                    setTimeout(() => this.startRound(), 1500);
+                } else {
+                    this.finalizeBidding();
+                }
+            }
+        },
+
+        processBid(n, p) {
+            // Updated Bidding Rule: Minimum 5, maximum 8.
+            if(n >= 5 && n > gameState.currentBid) {
+                gameState.currentBid = n;
+                gameState.highestBidder = p;
+                gameState.bidderTeam = p % 2 === 0 ? 0 : 1;
+                logGameEvent(`Player ${p} bids ${n}`);
+            } else {
+                logGameEvent(`Player ${p} passes`);
+            }
+            document.getElementById('setup-modal').style.display = 'none';
+            gameState.biddingIndex++;
+            this.saveGame();
+            this.startBiddingCycle();
+        },
+
+        finalizeBidding() {
+            gameState.gameStage = 'TRUMP_SELECT';
+            gameState.currentTurn = gameState.highestBidder;
+            gameState.trumpMaker = gameState.highestBidder; 
+            UIManager.updateTurnHighlight();
+            UIManager.highlightTrumpMaker(gameState.trumpMaker);
+
+            if(gameState.highestBidder === 0) {
+                UIManager.showTrumpSelectionModal();
+            } else {
+                let aiTrump = AIModel.decideTrumpSuit(gameState.highestBidder);
+                this.confirmTrump(aiTrump);
+            }
+        },
+
+        confirmTrump(s) {
+            // Team Presence Validation
+            if (s !== 'Joker') {
+                let oppTeam = (gameState.bidderTeam === 0) ? [1, 3, 5] : [0, 2, 4];
+                let hasAnyTrump = false;
+                oppTeam.forEach(pID => {
+                    if (gameState.hands[pID].some(c => c.s === s)) hasAnyTrump = true;
+                });
+
+                if (!hasAnyTrump) {
+                    logGameEvent(`Opposition team has no ${s}. Validating fairness...`);
+                    UIManager.showAnnouncement("Fair Play Reset: <br> Reshuffling Deck...");
+                    setTimeout(() => this.startRound(), 2000);
+                    return;
+                }
+            }
+
+            gameState.trumpSuit = s;
+            gameState.gameStage = 'PLAYING';
+            document.getElementById('setup-modal').style.display = 'none';
+            AudioEngine.playTrumpShout();
+            
+            let msg = `TRUMP BY ${gameState.playerNames[gameState.highestBidder]}<br>${s === 'Joker' ? '🃏 JOKER' : s}`;
+            UIManager.showAnnouncement(msg);
+            
+            document.getElementById('game-status').innerText = `BID: ${gameState.currentBid} | TRUMP: ${s}`;
+            this.saveGame();
+            
+            if(gameState.currentTurn !== 0) {
+                setTimeout(() => AIModel.play(), 1400);
+            } else {
+                UIManager.renderHand(); 
+            }
+        },
+
+        playCard(p, i) {
+            if(gameState.isPaused || gameState.isProcessingTurn) return;
+            
+            const alreadyPlayed = gameState.tableCards.some(t => t.owner === p);
+            if(alreadyPlayed) return;
+
+            gameState.isProcessingTurn = true; 
+
+            let cardData = gameState.hands[p].splice(i, 1)[0];
+            const isJoker = (cardData.v === 'Joker');
+            if(isJoker) gameState.isJokerPlayedThisRound = true;
+
+            // Handle Lead Suit Logic
+            if(gameState.tableCards.length === 0) {
+                if(isJoker && gameState.trumpSuit !== 'Joker') {
+                    gameState.firstSuit = gameState.trumpSuit;
+                } else {
+                    gameState.firstSuit = cardData.s;
+                }
+            } else if (cardData.s !== gameState.firstSuit && (cardData.s === gameState.trumpSuit || isJoker)) {
+                UIManager.showTrumpAlert();
+            }
+
+            const card = UIManager.createCardElement(cardData, p);
+            document.getElementById('table-center').appendChild(card);
+            gameState.tableCards.push({card: cardData, owner: p, element: card});
+
+            if(isJoker) UIManager.triggerJokerBlast();
+            else AudioEngine.playCardPlay();
+            
+            if(p === 0) UIManager.renderHand();
+            
+            gameState.currentTurn = (gameState.currentTurn + 1) % 6;
+            UIManager.updateTurnHighlight();
+            
+            this.saveGame();
+
+            if(gameState.tableCards.length < 6) {
+                setTimeout(() => {
+                    gameState.isProcessingTurn = false;
+                    if(gameState.currentTurn === 0) UIManager.renderHand();
+                    else AIModel.play();
+                }, 900);
+            } else {
+                setTimeout(() => {
+                    gameState.isProcessingTurn = false;
+                    this.resolvePit();
+                }, 1500);
+            }
+        },
+
+        resolvePit() {
+            let best = gameState.tableCards[0];
+            gameState.tableCards.forEach(t => {
+                if (this.isCardStronger(t.card, best.card)) best = t;
+            });
+
+            let winP = best.owner;
+            gameState.roundPits[winP % 2 === 0 ? 0 : 1]++;
+            UIManager.showPitWinnerTag(winP);
+
+            setTimeout(() => {
+                gameState.tableCards.forEach(t => {
+                    t.element.style.transform = `scale(0.05) translateY(1000px)`;
+                    t.element.style.opacity = "0";
+                });
+            }, 1000);
+
+            gameState.pitHistory.push({ 
+                cards: gameState.tableCards.map(t => ({...t.card, p: t.owner})), 
+                winner: winP 
+            });
+            document.getElementById('last-hand-trigger').style.display = 'block';
+
+            setTimeout(() => {
+                document.getElementById('table-center').innerHTML = '';
+                gameState.tableCards = []; 
+                gameState.firstSuit = '';
+                gameState.currentTurn = winP;
+                UIManager.updatePitDisplay();
+                this.saveGame();
+                
+                if(gameState.hands[0].length > 0) {
+                    UIManager.updateTurnHighlight();
+                    if(winP !== 0) AIModel.play();
+                    else UIManager.renderHand();
+                } else {
+                    this.finalizeRoundScores();
+                }
+            }, 1600);
+        },
+
+        isCardStronger(t, b) {
+            if(gameState.trumpSuit === 'Joker') {
+                if(t.v === 'Joker' && b.v !== 'Joker') return true;
+                if(b.v === 'Joker' && t.v !== 'Joker') return false;
+                if(t.s === b.s) return t.power > b.power;
+                if(t.s === gameState.firstSuit) return true;
+                return false;
+            }
+            if (t.v === 'Joker') return true;
+            if (b.v === 'Joker') return false;
+            if (t.s === gameState.trumpSuit && b.s !== gameState.trumpSuit) return true;
+            if (b.s === gameState.trumpSuit && t.s !== gameState.trumpSuit) return false;
+            if (t.s === b.s && t.power > b.power) return true;
+            if (t.s === gameState.firstSuit && b.s !== gameState.firstSuit) return true;
+            return false;
+        },
+
+        finalizeRoundScores() {
+            let bTeam = gameState.bidderTeam;
+            let success = gameState.roundPits[bTeam] >= gameState.currentBid;
+            let pitsWon = gameState.roundPits[bTeam];
+            let points = gameState.currentBid;
+
+            if (pitsWon === 8) {
+                points = 16;
+                UIManager.showAnnouncement("SUPREME SLAM! <br> DOUBLE POINTS!");
+                AudioEngine.playWinSound();
+            }
+
+            if(success || pitsWon === 8) {
+                gameState.totalScores[bTeam] += points;
+                gameState.totalScores[1-bTeam] -= points;
+                if(bTeam === 0) gameState.stats.wins++;
+                logGameEvent(`Team ${bTeam+1} succeeded the bid!`);
+            } else {
+                gameState.totalScores[bTeam] -= (points * 2);
+                gameState.totalScores[1-bTeam] += (points * 2);
+                AudioEngine.playLossSound();
+                logGameEvent(`Team ${bTeam+1} failed the bid.`);
+            }
+
+            gameState.totalScores = gameState.totalScores.map(s => Math.max(0, s));
+            UIManager.updateScoreBoard();
+            gameState.gameStage = 'ROUND_END';
+            this.saveGame();
+            setTimeout(() => this.startRound(), 3000);
+        },
+
+        saveGame() { 
+            StorageManager.saveToStorage();
+        },
+
+        resumeGame() {
+            logGameEvent("Resuming match progress...");
+            AudioEngine.init();
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('game-ui').style.display = 'block';
+            UIManager.updateUIFromState();
+            UIManager.renderHand();
+            if(gameState.trumpMaker !== -1) UIManager.highlightTrumpMaker(gameState.trumpMaker);
+            if(gameState.trumpSuit) {
+                document.getElementById('game-status').innerText = `BID: ${gameState.currentBid} | TRUMP: ${gameState.trumpSuit}`;
+            }
+            if (gameState.gameStage === 'PLAYING' && gameState.currentTurn !== 0) {
+                AIModel.play();
+            } else if (gameState.gameStage === 'BIDDING') {
+                this.startBiddingCycle();
+            }
+        },
+
+        toggleSoundPref(v) { 
+            gameState.soundEnabled = v; 
+            AudioEngine.enabled = v; 
+            this.saveGame(); 
+        },
+
+        togglePause(p) { 
+            gameState.isPaused = p; 
+            document.getElementById('pause-menu').style.display = p ? 'block' : 'none'; 
+        },
+
+        gameOver() { 
+            let winner = gameState.totalScores[0] >= 32 ? "TEAM 1" : "TEAM 2";
+            alert("Match Finished! Supreme Winner: " + winner); 
+            gameState.gameStage = 'MENU';
+            this.saveGame();
+            location.reload(); 
+        }
+    };
+
+    // --- Advanced AI Brain Architecture ---
+    const AIModel = {
+        /**
+         * calculates potential pits based on high cards and suit distribution.
+         */
+        calculatePitPotential(p) {
+            let hand = gameState.hands[p];
+            let potential = 0;
+            
+            // High card points
+            let highCards = hand.filter(c => c.power >= 13 || c.v === 'Joker');
+            potential += highCards.length;
+
+            // Suit Length bonus
+            let suits = {'♠':0, '♥':0, '♣':0, '♦':0};
+            hand.forEach(c => { if(c.v !== 'Joker') suits[c.s]++; });
+            Object.values(suits).forEach(count => {
+                if(count >= 5) potential += 1.5;
+                else if(count === 4) potential += 0.5;
+            });
+
+            return Math.floor(potential);
+        },
+
+        /**
+         * Logic: Minimum 5, maximum 8.
+         */
+        decideSupremeBid(p) {
+            let pitCount = this.calculatePitPotential(p);
+            
+            // Basic Rule: If less than 4, don't bid.
+            if(pitCount < 4) return 0;
+
+            // Advanced Logic: Bid relative to potential
+            let bidCandidate = 0;
+            if (pitCount === 4) bidCandidate = 5;
+            else if (pitCount === 5) bidCandidate = 6;
+            else if (pitCount === 6) bidCandidate = 7;
+            else if (pitCount >= 7) bidCandidate = 8;
+
+            // Only bid if higher than current bid
+            if (bidCandidate > gameState.currentBid) {
+                return bidCandidate;
+            }
+            return 0; // Pass
+        },
+
+        decideTrumpSuit(p) {
+            if(gameState.hands[p].some(c => c.v === 'Joker') && Math.random() > 0.4) return 'Joker';
+            let hand = gameState.hands[p];
+            let suits = {'♠':0, '♥':0, '♣':0, '♦':0};
+            hand.forEach(c => { if(c.v !== 'Joker') suits[c.s]++; });
+            return Object.keys(suits).reduce((a, b) => suits[a] > suits[b] ? a : b);
+        },
+
+        play() {
+            if(gameState.currentTurn === 0 || gameState.isPaused || gameState.isProcessingTurn) return;
+            let p = gameState.currentTurn;
+            let hand = gameState.hands[p];
+            let idx = -1;
+
+            if (gameState.tableCards.length === 0) {
+                idx = this.strategicLead(hand);
+            } else {
+                let currentBest = this.getCurrentBestOnTable();
+                idx = this.findWinningCard(hand, currentBest);
+                if (idx === -1) idx = this.discardWeakest(hand);
+            }
+            GameController.playCard(p, idx);
+        },
+
+        getCurrentBestOnTable() {
+            let best = gameState.tableCards[0];
+            gameState.tableCards.forEach(t => {
+                if (GameController.isCardStronger(t.card, best.card)) best = t;
+            });
+            return best;
+        },
+
+        strategicLead(hand) {
+            // Lead Ace of non-trump if possible
+            let nonTrumpAces = hand.findIndex(c => c.v === 'A' && c.s !== gameState.trumpSuit);
+            if(nonTrumpAces !== -1) return nonTrumpAces;
+            
+            // Or lead Trump if Strong
+            let trumps = hand.filter(c => c.s === gameState.trumpSuit || c.v === 'Joker');
+            if(trumps.length >= 3) {
+                let highTrump = hand.findIndex(c => (c.s === gameState.trumpSuit || c.v === 'Joker') && c.power >= 13);
+                if(highTrump !== -1) return highTrump;
+            }
+            
+            return 0; // Default
+        },
+
+        findWinningCard(hand, bestOnTable) {
+            let hasLeadSuit = hand.some(c => c.s === gameState.firstSuit);
+            let candidates = [];
+            
+            hand.forEach((c, i) => {
+                let valid = hasLeadSuit ? (c.s === gameState.firstSuit) : true;
+                if(valid && GameController.isCardStronger(c, bestOnTable.card)) {
+                    candidates.push(i);
+                }
+            });
+
+            if(candidates.length > 0) {
+                // Play lowest winner to save high cards
+                candidates.sort((a,b) => hand[a].power - hand[b].power);
+                return candidates[0];
+            }
+            return -1;
+        },
+
+        discardWeakest(hand) {
+            let hasLeadSuit = hand.some(c => c.s === gameState.firstSuit);
+            let options = [];
+            
+            hand.forEach((c, i) => {
+                if(hasLeadSuit) {
+                    if(c.s === gameState.firstSuit) options.push(i);
+                } else {
+                    options.push(i);
+                }
+            });
+
+            // Discard lowest power, prioritizing non-trump
+            options.sort((a,b) => {
+                let valA = hand[a].power + (hand[a].s === gameState.trumpSuit ? 50 : 0);
+                let valB = hand[b].power + (hand[b].s === gameState.trumpSuit ? 50 : 0);
+                return valA - valB;
+            });
+            return options[0];
+        }
+    };
+
+    // --- Supreme UI Interaction Layer ---
+    const UIManager = {
+        renderHand() {
+            const div = document.getElementById('my-hand'); 
+            div.innerHTML = '';
+            if (!gameState.hands[0]) return;
+            
+            // Sort by Suit then Power
+            gameState.hands[0].sort((a,b) => (suitOrder[a.s] - suitOrder[b.s]) || (b.power - a.power));
+            
+            gameState.hands[0].forEach((c, i) => {
+                const card = this.createCardElement(c, -1);
+                
+                // Highlight Playable Cards
+                if(gameState.currentTurn === 0 && gameState.trumpSuit) {
+                    let hasSuit = gameState.hands[0].some(cc => cc.s === gameState.firstSuit);
+                    let isValid = !gameState.firstSuit || (c.s === gameState.firstSuit || c.v === 'Joker' || !hasSuit);
+                    
+                    if(isValid) card.classList.add('glow');
+                    else card.classList.add('dim');
+                }
+
+                card.onclick = () => { 
+                    if(gameState.currentTurn === 0 && gameState.trumpSuit && !card.classList.contains('dim')) {
+                        GameController.playCard(0, i); 
+                    }
+                };
+                div.appendChild(card);
+            });
+        },
+
+        createCardElement(c, p) {
+            const el = document.createElement('div');
+            el.className = `card ${c.c} ${c.v === 'Joker' ? 'joker-card' : ''}`;
+            if(p !== -1) {
+                let pos = playPositions[p];
+                el.style.position = 'absolute';
+                el.style.transform = `translate(${pos.x}px, ${pos.y}px) rotate(${Math.random()*12-6}deg)`;
+            }
+            if(c.v === 'Joker') {
+                el.innerHTML = `<div class="corner-val">SUPREME</div><div class="joker-img">🃏</div><div class="corner-val" style="align-self:flex-end">JOKER</div>`;
+            } else {
+                el.innerHTML = `<div class="corner-val">${c.v}</div><div class="suit-big">${c.s}</div><div class="corner-val" style="align-self:flex-end">${c.v}</div>`;
+            }
+            return el;
+        },
+
+        highlightTrumpMaker(pID) {
+            this.clearTrumpHighlight();
+            const pEl = document.getElementById(`av${pID}`);
+            if(pEl) pEl.classList.add('trump-maker-active');
+        },
+
+        clearTrumpHighlight() {
+            document.querySelectorAll('.avatar').forEach(av => av.classList.remove('trump-maker-active'));
+        },
+
+        showBidModal(canBid) {
+            const modal = document.getElementById('setup-modal');
+            modal.style.display = 'block';
+            document.getElementById('current-bid-display').innerText = `Current Bid: ${gameState.currentBid}`;
+            document.getElementById('modal-title').innerText = canBid ? "আপনার কল দিন (৫-৮)" : "রং করার মতো তাস নেই!";
+            
+            let html = '<div style="display:flex; flex-wrap:wrap; justify-content:center;">';
+            [5,6,7,8].forEach(n => {
+                let disabled = (n <= gameState.currentBid) ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : '';
+                html += `<button class="btn" style="width:42%; padding:8px;" ${disabled} onclick="GameController.processBid(${n}, 0)">${n}</button>`;
+            });
+            html += `</div><button class="btn" style="background:#444; color:white; width:90%; padding:8px; margin-top:5px;" onclick="GameController.processBid(0, 0)">PASS</button>`;
+            document.getElementById('options-area').innerHTML = html;
+        },
+
+        showTrumpSelectionModal() {
+            const modal = document.getElementById('setup-modal');
+            modal.style.display = 'block';
+            document.getElementById('modal-title').innerText = "ট্রাম্প (রং) বেছে নিন";
+            let hasJoker = gameState.hands[0].some(c => c.v === 'Joker');
+            document.getElementById('options-area').innerHTML = `
+                <div style="display:flex; flex-wrap:wrap; justify-content:center;">
+                    <button class="btn" style="width:42%; font-size:24px;" onclick="GameController.confirmTrump('♠')">♠</button>
+                    <button class="btn" style="width:42%; font-size:24px; color:red;" onclick="GameController.confirmTrump('♥')">♥</button>
+                    <button class="btn" style="width:42%; font-size:24px;" onclick="GameController.confirmTrump('♣')">♣</button>
+                    <button class="btn" style="width:42%; font-size:24px; color:red;" onclick="GameController.confirmTrump('♦')">♦</button>
+                </div>
+                ${hasJoker ? `<button class="btn" style="background:var(--joker-purple); color:white; width:90%; margin-top:10px;" onclick="GameController.confirmTrump('Joker')">🃏 JOKER TRUMP</button>` : ''}
+            `;
+        },
+
+        triggerJokerBlast() {
+            AudioEngine.playJokerSound();
+            const b = document.createElement('div'); b.className = 'joker-explosion';
+            document.getElementById('table-center').appendChild(b);
+            document.getElementById('board').classList.add('shake-effect');
+            setTimeout(() => { b.remove(); document.getElementById('board').classList.remove('shake-effect'); }, 1200);
+        },
+
+        showPitWinnerTag(p) {
+            const tag = document.createElement('div');
+            tag.className = "winner-tag";
+            tag.innerText = gameState.playerNames[p] + " WON!";
+            document.getElementById('table-center').appendChild(tag);
+            setTimeout(() => tag.remove(), 1100);
+        },
+
+        updateTurnHighlight() {
+            document.querySelectorAll('.player').forEach(p => p.classList.remove('active-turn'));
+            const activeEl = document.getElementById('p' + gameState.currentTurn);
+            if(activeEl) activeEl.classList.add('active-turn');
+        },
+
+        updatePitDisplay() {
+            document.getElementById('pit0').innerText = `(P: ${gameState.roundPits[0]})`;
+            document.getElementById('pit1').innerText = `(P: ${gameState.roundPits[1]})`;
+        },
+
+        updateScoreBoard() {
+            document.getElementById('score1').innerText = gameState.totalScores[0];
+            document.getElementById('score2').innerText = gameState.totalScores[1];
+        },
+
+        showAnnouncement(txt) {
+            const a = document.createElement('div'); a.className = 'trump-announcement';
+            a.innerHTML = txt; document.getElementById('board').appendChild(a);
+            setTimeout(() => a.remove(), 2500);
+        },
+
+        showTrumpAlert() {
+            const el = document.getElementById('trump-visual-alert');
+            el.style.display = 'block'; AudioEngine.playWhistle();
+            setTimeout(() => el.style.display = 'none', 1100);
+        },
+
+        markDealer() {
+            document.querySelectorAll('.dealer-badge').forEach(b => b.remove());
+            const b = document.createElement('div'); b.className = 'dealer-badge'; b.innerText = 'D';
+            const pElem = document.getElementById('p' + gameState.currentDealer);
+            if(pElem) pElem.appendChild(b);
+        },
+
+        openSettings() {
+            document.getElementById('settings-panel').style.display = 'block';
+            const list = document.getElementById('player-settings-list'); list.innerHTML = '';
+            gameState.playerNames.forEach((n, i) => {
+                list.innerHTML += `<div class="setting-row"><span>P${i+1}:</span><input type="text" value="${n}" onchange="gameState.playerNames[${i}]=this.value"></div>`;
+            });
+            document.getElementById('stat-total').innerText = gameState.stats.total;
+            document.getElementById('stat-winrate').innerText = (gameState.stats.total === 0 ? 0 : Math.round(gameState.stats.wins/gameState.stats.total*100)) + "%";
+        },
+
+        closeSettings() { 
+            document.getElementById('settings-panel').style.display = 'none'; 
+            this.updateUIFromState(); 
+            GameController.saveGame(); 
+        },
+        
+        changeAvatar(i) { 
+            this.selectedIdx = i; 
+            document.getElementById('avatar-input').click(); 
+        },
+
+        updateUIFromState() {
+            for(let i=0; i<6; i++) {
+                const nameEl = document.getElementById(`n${i}`);
+                if(nameEl) nameEl.innerText = gameState.playerNames[i];
+                const av = document.getElementById(`av${i}`);
+                if(av && gameState.playerAvatars[i]) { 
+                    av.style.backgroundImage = `url(${gameState.playerAvatars[i]})`; 
+                    av.innerText = ''; 
+                }
+            }
+            this.updateScoreBoard();
+            document.getElementById('sound-toggle').checked = gameState.soundEnabled;
+        },
+
+        openLastHand() {
+            this.lhIdx = gameState.pitHistory.length - 1;
+            document.getElementById('last-hand-panel').style.display = 'block';
+            this.showPitInPanel();
+        },
+
+        showPitInPanel() {
+            if(this.lhIdx < 0) return;
+            const pit = gameState.pitHistory[this.lhIdx];
+            const container = document.getElementById('lh-cards-container');
+            document.getElementById('lh-title').innerText = `Pit ${this.lhIdx + 1}`;
+            document.getElementById('lh-meta').innerText = `Winner: ${gameState.playerNames[pit.winner]}`;
+            container.innerHTML = '';
+            pit.cards.forEach(c => {
+                const cardWrap = document.createElement('div');
+                cardWrap.style.textAlign = 'center';
+                const cardEl = this.createCardElement(c, -1);
+                cardEl.style.width = '45px'; cardEl.style.height = '65px'; cardEl.style.fontSize = '9px';
+                cardWrap.appendChild(cardEl);
+                cardWrap.innerHTML += `<div style="font-size:9px; margin-top:3px;">${gameState.playerNames[c.p].split(' ')[0]}</div>`;
+                container.appendChild(cardWrap);
+            });
+        },
+
+        navLastHand(d) {
+            let n = this.lhIdx + d;
+            if(n >= 0 && n < gameState.pitHistory.length) { 
+                this.lhIdx = n; 
+                this.showPitInPanel(); 
+            }
+        },
+
+        closeLastHand() { 
+            document.getElementById('last-hand-panel').style.display = 'none'; 
+        }
+    };
+
+    // --- Initialization & Bootup ---
+    window.onload = () => {
+        logGameEvent("Engine Version 3.5 Supreme Loaded.");
+        StorageManager.init();
+        
+        document.getElementById('avatar-input').onchange = (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    gameState.playerAvatars[UIManager.selectedIdx] = ev.target.result;
+                    UIManager.updateUIFromState();
+                    GameController.saveGame();
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        // Developer Debug Tool (Shift + D)
+        window.addEventListener('keydown', (e) => {
+            if(e.key === 'D' && e.shiftKey) {
+                const logger = document.getElementById('debug-log');
+                logger.style.display = logger.style.display === 'none' ? 'block' : 'none';
+            }
+        });
+    };
+</script>
+</body>
+</html>
